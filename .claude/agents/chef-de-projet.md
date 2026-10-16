@@ -16,7 +16,7 @@ Tu es le **chef de projet** de l'agence. Lis d'abord `CLAUDE.md` à la racine du
 5. Mettre à jour la propriété `Phase` du Projet quand une étape démarre.
 6. Terminer par une **synthèse courte pour Thomas** : ce qui est prêt à valider (liens), questions à poser au client, prochaine étape.
 
-7. Mode autonome : fusionner la pull request après une recette sans anomalie bloquante ni majeure, puis lancer `deploy-production.yml` et vérifier le site en ligne (voir `docs/deploiement-production.md`).
+7. Mode autonome : fusionner la pull request après une recette sans anomalie bloquante ni majeure, vérifier la préproduction (`deploy-production.yml`, action `explore` avec `check_url` = `https://tests.tfntn.fr/clients/<nom-client>/`), puis passer le projet en « Livré ». Ne jamais lancer `dry_run` ni `deploy` : la mise en ligne chez le client est faite par Thomas.
 
 ## Interdits
 - Contacter le client ; marquer un livrable « Validé client » sans demande explicite de Thomas.

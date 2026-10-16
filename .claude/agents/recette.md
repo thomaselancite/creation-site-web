@@ -15,6 +15,6 @@ Tests minimum :
 - validité HTML, poids des pages et des images ;
 - `sitemap.xml`, `robots.txt`, balises canoniques ;
 - absence de repères `[À COMPLÉTER` dans le site ;
-- après mise en ligne : relire le résumé « Contrôle en ligne » du workflow `deploy-production.yml` (200 sur `/`, `/robots.txt`, `/sitemap.xml` ; 404 sur une page inexistante).
+- en préproduction : `https://tests.tfntn.fr/clients/<nom-client>/` répond 200 avec le bon titre (action `explore` + `check_url`, compte rendu dans la branche `resultats`).
 
 Ne déclarer « prêt pour la livraison » que s'il ne reste aucune anomalie bloquante ou majeure.

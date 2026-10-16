@@ -1,5 +1,9 @@
 # Mise en ligne chez le client (production)
 
+> **Réservé à Thomas.** Le travail des agents s'arrête à la préproduction
+> (`https://tests.tfntn.fr/clients/<client>/`). Les agents n'utilisent que l'action `explore`
+> (lecture seule), notamment avec `check_url` pour vérifier la préproduction.
+
 Tous les sites clients sont hébergés sur **l'hébergement OVH de l'agence** (un domaine par
 client, ajouté en multisite). Le workflow `.github/workflows/deploy-production.yml` réutilise
 donc les **secrets déjà en place pour la préproduction** (`OVH_SFTP_HOST`, `OVH_SFTP_USER`,

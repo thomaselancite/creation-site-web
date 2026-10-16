@@ -26,7 +26,7 @@ Chaque livrable = une page dans **Livrables**, reliée au **Projet**, avec :
 - **Mode autonome (par défaut)** : Thomas répond une seule fois au questionnaire de lancement du chef de projet. Les étapes s'enchaînent ensuite sans attendre de validation : le chef de projet relit chaque livrable, tranche les choix éditoriaux avec les valeurs par défaut de la skill « agence-web » et note chaque choix dans le Journal (type « Décision »). Les livrables restent « À valider » ; Thomas les valide en bloc à la fin ou demande des corrections.
 - **Mode accompagné** (sur demande de Thomas) : on ne passe pas à l'étape suivante tant que le livrable précédent n'est pas **« Validé client »**.
 
-Étapes : 1. Cadrage & questions → 2. Stratégie & arborescence → 3. Textes + SEO + charte → 4. Développement (préproduction) → 5. Recette & conformité → 6. Livraison (mise en ligne chez le client).
+Étapes : 1. Cadrage & questions → 2. Stratégie & arborescence → 3. Textes + SEO + charte → 4. Développement (préproduction) → 5. Recette & conformité → 6. Livraison = **préproduction vérifiée** sur `https://tests.tfntn.fr/clients/<nom-client>/` (le travail de l'agence s'arrête là ; la mise en ligne chez le client est faite par Thomas, hors de ce déroulé).
 
 ## GitHub
 - **Un dossier par client** : `clients/<nom-client>/` (minuscules, chiffres, tirets). Le site du client est **uniquement** dans `clients/<nom-client>/site/` (HTML/CSS/JS statique, sans framework ni dépendance npm). Les documents de travail éventuels vont dans `clients/<nom-client>/docs/` (non publiés).
@@ -34,7 +34,9 @@ Chaque livrable = une page dans **Livrables**, reliée au **Projet**, avec :
 - Travail sur une branche `agent/<nom-client>/<role>-<sujet>`, puis pull request vers `main`.
 - **Fusion dans `main`** : en mode autonome, le chef de projet fusionne lui-même, uniquement après une recette sans anomalie bloquante ni majeure et sans repère `[À COMPLÉTER]` ; il note le commit dans le Journal. En mode accompagné, seul Thomas fusionne. Les autres agents ne fusionnent jamais.
 - Chaque fusion dans `main` envoie automatiquement les sites sur l'hébergement OVH de l'agence, en **préproduction** : `https://<domaine-agence>/clients/<nom-client>/` (non indexée).
-- **Mise en ligne chez le client** : workflow manuel `deploy-production.yml` (voir `docs/deploiement-production.md`), lancé par le chef de projet en mode autonome ou par Thomas. Les sites clients sont sur l'hébergement OVH de l'agence (multisite) : mêmes secrets que la préproduction ; par client, seul un fichier non secret `clients/<nom-client>/production.json` (dossier et adresse).
+- Domaine de préproduction : `https://tests.tfntn.fr` (dossier `prod/tests` de l'hébergement OVH).
+- **Vérification de la préproduction** par le chef de projet : action `explore` du workflow `deploy-production.yml` avec `check_url` (lecture seule), compte rendu dans la branche `resultats`.
+- **Mise en ligne chez le client** : hors du déroulé des agents. Thomas la fait lui-même ; il peut utiliser les actions `dry_run` / `deploy` du même workflow (voir `docs/deploiement-production.md`). Les agents ne lancent jamais `deploy`.
 - **Liens relatifs uniquement** (`href="contact.html"`, `src="assets/img/logo.webp"`, `href="../index.html"`) : jamais de chemin commençant par `/` ni d'URL absolue vers le site lui-même. Le site doit fonctionner à l'identique dans le sous-dossier de préproduction et à la racine de l'hébergement du client.
 - Messages de commit en français, à l'impératif, courts.
 - **Jamais de secret** (mot de passe, jeton, clé) dans le dépôt.
