@@ -1,4 +1,0 @@
-# Site en préparation : indexation bloquée.
-# À remplacer par l'agent SEO avant la mise en ligne définitive.
-User-agent: *
-Disallow: /

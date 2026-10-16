@@ -9,11 +9,11 @@ Tableau : page / test / résultat (OK, Anomalie) / gravité (bloquant, majeur, m
 
 Tests minimum :
 - conformité au contenu validé (textes, titres, balises SEO) ;
-- liens internes et externes, page 404 ;
+- liens internes et externes, page 404 ; **aucun lien ni ressource en chemin absolu** (commençant par `/`) : le site doit fonctionner dans le sous-dossier `/clients/<nom-client>/` ;
 - affichage mobile, tablette, ordinateur ;
 - formulaires (si présents) ;
 - validité HTML, poids des pages et des images ;
 - `sitemap.xml`, `robots.txt`, balises canoniques ;
 - absence de repères `[À COMPLÉTER` dans le site.
 
-Ne déclarer « prêt pour la production » que s'il ne reste aucune anomalie bloquante ou majeure.
+Ne déclarer « prêt pour la livraison » que s'il ne reste aucune anomalie bloquante ou majeure.

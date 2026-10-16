@@ -24,11 +24,14 @@ Chaque livrable = une page dans **Livrables**, reliée au **Projet**, avec :
 
 ## Points de validation (bloquants)
 On ne passe pas à l'étape suivante tant que le livrable précédent n'est pas **« Validé client »** :
-1. Cadrage & questions → 2. Stratégie & arborescence → 3. Textes + SEO + charte → 4. Développement (preview) → 5. Recette & conformité → 6. Mise en production.
+1. Cadrage & questions → 2. Stratégie & arborescence → 3. Textes + SEO + charte → 4. Développement (préproduction) → 5. Recette & conformité → 6. Livraison (Thomas déploie lui-même chez le client).
 
 ## GitHub
-- Le site publié est **uniquement** dans `site/` (HTML/CSS/JS statique, sans framework ni dépendance npm).
-- Travail sur une branche `agent/<role>/<sujet>`, puis pull request vers `preview`. Seul Thomas fusionne `preview` → `main` (production).
+- **Un dossier par client** : `clients/<nom-client>/` (minuscules, chiffres, tirets). Le site du client est **uniquement** dans `clients/<nom-client>/site/` (HTML/CSS/JS statique, sans framework ni dépendance npm). Les documents de travail éventuels vont dans `clients/<nom-client>/docs/` (non publiés).
+- Ne jamais modifier le dossier d'un autre client.
+- Travail sur une branche `agent/<nom-client>/<role>-<sujet>`, puis pull request vers `main`. Seul Thomas fusionne dans `main`.
+- Chaque fusion dans `main` envoie automatiquement les sites sur l'hébergement OVH de l'agence, en **préproduction** : `https://<domaine-agence>/clients/<nom-client>/` (non indexée). La mise en ligne chez le client est faite à la main par Thomas.
+- **Liens relatifs uniquement** (`href="contact.html"`, `src="assets/img/logo.webp"`, `href="../index.html"`) : jamais de chemin commençant par `/` ni d'URL absolue vers le site lui-même. Le site doit fonctionner à l'identique dans le sous-dossier de préproduction et à la racine de l'hébergement du client.
 - Messages de commit en français, à l'impératif, courts.
 - **Jamais de secret** (mot de passe, jeton, clé) dans le dépôt.
 
@@ -37,7 +40,7 @@ On ne passe pas à l'étape suivante tant que le livrable précédent n'est pas 
 - Responsive mobile d'abord ; images optimisées (WebP/AVIF + `width`/`height` + `alt`).
 - Accessibilité visée : RGAA / WCAG 2.1 niveau AA (contrastes, navigation clavier, libellés de formulaires).
 - Aucun traceur ni police externe chargé sans consentement (RGPD) ; privilégier des polices hébergées localement.
-- Pages obligatoires : mentions légales, politique de confidentialité, plan du site, page 404.
+- Pages obligatoires : mentions légales, politique de confidentialité, plan du site, page 404 (fichier `404.html` ; la règle `ErrorDocument` sera ajoutée par Thomas sur l'hébergement final, car elle exige un chemin absolu).
 
 ## Ton et langue
 Français soigné, vouvoiement, phrases courtes. Adapter le ton à la fiche Client (« Ton & personnalité de marque »).

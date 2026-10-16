@@ -1,15 +1,16 @@
-name: Déploiement OVH
+name: Déploiement OVH (préproduction clients)
 
-# Envoie le dossier site/ sur l'hébergement OVH en SFTP.
-# - push sur main    -> production   (secret OVH_REMOTE_DIR)
-# - push sur preview -> préproduction (secret OVH_REMOTE_DIR_PREVIEW, facultatif)
+# Envoie chaque clients/<nom>/site/ vers <dossier distant>/clients/<nom>/ en SFTP.
+# - push sur main    -> secret OVH_REMOTE_DIR
+# - push sur preview -> secret OVH_REMOTE_DIR_PREVIEW (facultatif)
+# La mise en ligne chez le client est faite à la main par Thomas.
 # Mise en service : voir docs/deploiement-ovh.md
 
 on:
   push:
     branches: [main, preview]
     paths:
-      - "site/**"
+      - "clients/**"
       - ".github/workflows/deploy-ovh.yml"
   workflow_dispatch:
 
@@ -43,7 +44,6 @@ jobs:
             echo "go=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Garde-fou : refuser un dossier distant vide ou racine.
           case "$REMOTE_DIR" in
             "/"|"."|"./"|"~"|"~/")
               echo "::error::Dossier distant refusé : '$REMOTE_DIR'. Indiquez le dossier racine du site (onglet « Mes sites » OVH)."
@@ -55,20 +55,47 @@ jobs:
         if: steps.config.outputs.go == 'true'
         uses: actions/checkout@v4
 
-      - name: Installer lftp
+      - name: Lister les sites clients
         if: steps.config.outputs.go == 'true'
+        id: sites
+        run: |
+          shopt -s nullglob
+          list=""
+          for d in clients/*/site; do
+            slug=$(basename "$(dirname "$d")")
+            if ! [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+              echo "::error::Nom de dossier client invalide : '$slug' (minuscules, chiffres et tirets uniquement)"
+              exit 1
+            fi
+            list="$list $slug"
+          done
+          if [ -z "$list" ]; then
+            echo "::notice::Aucun site client (clients/<nom>/site/) : rien à envoyer."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sites à envoyer :$list"
+            echo "slugs=$list" >> "$GITHUB_OUTPUT"
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Installer lftp
+        if: steps.sites.outputs.go == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
-      - name: Envoyer site/ sur OVH (SFTP)
-        if: steps.config.outputs.go == 'true'
+      - name: Envoyer les sites clients sur OVH (SFTP)
+        if: steps.sites.outputs.go == 'true'
+        env:
+          SLUGS: ${{ steps.sites.outputs.slugs }}
         run: |
           PORT="${OVH_SFTP_PORT:-22}"
-          echo "Branche ${GITHUB_REF_NAME} -> ${OVH_SFTP_HOST}:${PORT} / ${REMOTE_DIR}"
-          lftp -c "
-            set sftp:auto-confirm yes;
-            set net:max-retries 2;
-            set net:timeout 30;
-            open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;
-            mirror --reverse --verbose --exclude-glob .DS_Store site/ \"$REMOTE_DIR\";
-            bye
-          "
+          cmds="set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;"
+          cmds="$cmds open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;"
+          cmds="$cmds mkdir -p -f \"$REMOTE_DIR/clients\";"
+          if [ -f clients/.htaccess ]; then
+            cmds="$cmds put clients/.htaccess -o \"$REMOTE_DIR/clients/.htaccess\";"
+          fi
+          for slug in $SLUGS; do
+            echo "clients/$slug/site/ -> $REMOTE_DIR/clients/$slug/"
+            cmds="$cmds mirror --reverse --verbose --exclude-glob .DS_Store \"clients/$slug/site/\" \"$REMOTE_DIR/clients/$slug\";"
+          done
+          lftp -c "$cmds bye"
