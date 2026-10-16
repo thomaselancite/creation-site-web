@@ -27,6 +27,13 @@ Côté OVH, Thomas ajoute seulement le domaine du client en multisite (comme pou
   s'il n'y en a pas et un marqueur `.agence-<client>`, puis contrôle en ligne
   (200 sur `/`, `/robots.txt`, `/sitemap.xml` ; 404 sur une page inexistante).
 
+## Compte rendu
+
+Chaque exécution écrit son compte rendu dans la branche `resultats`, fichier
+`<client>/dernier.md` (et `<client>/<numéro d'exécution>.md`). Le chef de projet le lit via
+l'API GitHub (droit Contents), car les journaux d'exécution sont hébergés sur un domaine
+qui lui est inaccessible.
+
 ## Garde-fous
 
 - Refus hors de `main`, s'il reste un `[À COMPLÉTER]`, si `remote_dir` est vide, contient `..`,
