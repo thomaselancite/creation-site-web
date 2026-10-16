@@ -1,6 +1,6 @@
 # creation-site-web
 
-Dépôt de l'agence web simulée : une équipe d'agents Claude conçoit et développe des sites vitrines **HTML statiques** pour des clients. Chaque site est publié en **préproduction** sur l'hébergement **OVHcloud** de l'agence ; la mise en ligne chez le client se fait avec le workflow manuel `deploy-production.yml` (voir `docs/deploiement-production.md`), lancé par le chef de projet en mode autonome ou par Thomas (directeur de clientèle).
+Dépôt de l'agence web simulée : une équipe d'agents Claude conçoit et développe des sites vitrines **HTML statiques** pour des clients. Chaque site est publié en **préproduction** sur l'hébergement **OVHcloud** de l'agence ; le travail des agents s'arrête à cette préproduction (`https://tests.tfntn.fr/clients/<nom-client>/`). La mise en ligne chez le client est faite par Thomas (directeur de clientèle), éventuellement avec le workflow manuel `deploy-production.yml` (voir `docs/deploiement-production.md`).
 
 ## Organisation
 
