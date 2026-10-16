@@ -1,0 +1,12 @@
+# Secrets : ne jamais versionner
+*token*
+*.env
+.env*
+
+# Systeme
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependances / builds
+node_modules/
