@@ -45,8 +45,16 @@ Chaque livrable = une page dans **Livrables**, reliée au **Projet**, avec :
 - HTML5 sémantique, `lang="fr"`, un seul `<h1>` par page, `<title>` et `<meta name="description">` uniques.
 - Responsive mobile d'abord ; images optimisées (WebP/AVIF + `width`/`height` + `alt`).
 - Accessibilité visée : RGAA / WCAG 2.1 niveau AA (contrastes, navigation clavier, libellés de formulaires).
-- Aucun traceur ni police externe chargé sans consentement (RGPD) ; privilégier des polices hébergées localement.
+- Aucun traceur sans consentement (RGPD). Polices libres, **hébergées localement** (jusqu'à 2 familles : titres + texte).
+- JavaScript : autorisé pour l'interaction et l'animation, y compris des **bibliothèques** (ex. animation, défilement), à condition que la licence soit vérifiée et citée, et que le site reste **lisible et utilisable sans JavaScript** (amélioration progressive). Par défaut, la bibliothèque est **copiée dans `assets/js/`** (version figée). Un **CDN** n'est admis que si l'agent Conformité l'a validé et que la politique de confidentialité le mentionne (l'adresse IP du visiteur est transmise au fournisseur du CDN), avec version figée et attribut `integrity`.
+- Animations : CSS de préférence ; toutes désactivées sous `prefers-reduced-motion: reduce` ; aucun contenu masqué par défaut s'il n'apparaît qu'avec JavaScript.
 - Pages obligatoires : mentions légales, politique de confidentialité, plan du site, page 404 (fichier `404.html` ; la règle `ErrorDocument`, qui exige un chemin absolu, est ajoutée par le workflow de production dans un `.htaccess` généré à l'envoi, jamais dans le dossier `site/`).
+
+## Direction créative
+- Niveau visé : **affirmé mais professionnel** — typographie expressive, mise en page qui sort de la grille standard, couleur assumée, micro-animations ; toujours lisible et crédible.
+- Le directeur artistique produit **3 pistes** nettement différentes. Chacune est développée en site complet (mêmes textes et mêmes balises SEO) dans `clients/<nom-client>-piste-a/site/`, `-piste-b/`, `-piste-c/`, et publiée en préproduction (`https://<domaine-agence>/clients/<nom-client>-piste-a/` etc.).
+- Thomas choisit la piste à la validation finale. Le chef de projet copie alors la piste retenue dans `clients/<nom-client>/site/` et retire les dossiers de pistes du dépôt (branche + pull request).
+- S'inspirer des références fournies au questionnaire de lancement en reprenant des **principes** (rythme, contraste, hiérarchie), jamais la maquette, les visuels ou les textes d'un site existant.
 
 ## Ton et langue
 Français soigné, vouvoiement, phrases courtes. Adapter le ton à la fiche Client (« Ton & personnalité de marque »).
