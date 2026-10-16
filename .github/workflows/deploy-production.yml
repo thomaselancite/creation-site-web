@@ -98,15 +98,21 @@ jobs:
         if: inputs.action == 'explore'
         run: |
           PORT="${OVH_SFTP_PORT:-22}"
-          lftp -c "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;
-            open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;
-            pwd; cls -1 -d */ > /tmp/dirs.txt; bye"
-          log "## Dossiers à la racine de l'hébergement"
-          while read -r d; do
-            d="${d%/}"
-            info=$(lftp -c "set sftp:auto-confirm yes; open --env-password -u \"$OVH_SFTP_USER\" -p ${OVH_SFTP_PORT:-22} sftp://$OVH_SFTP_HOST; cls -1a \"$d/\"; bye" 2>/dev/null | sed 's#.*/##' | grep -E '^(index\.(html|php)|\.agence-.*)$' | tr '\n' ' ')
-            log "- \`$d\` : ${info:-(ni index ni marqueur)}"
-          done < /tmp/dirs.txt
+          C="set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30; open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;"
+          lftp -c "$C pwd; bye" > /tmp/pwd.txt 2>&1 || true
+          log "Dossier de connexion : $(sed 's#sftp://[^/]*##' /tmp/pwd.txt | head -1)"
+          lftp -c "$C cls -1aF; bye" > /tmp/racine.txt 2>&1 || true
+          log "## Contenu de la racine de l'hébergement"
+          while read -r e; do
+            case "$e" in ./|../) continue;; esac
+            if [ "${e%/}" != "$e" ]; then
+              d="${e%/}"
+              info=$(lftp -c "$C cls -1a \"$d/\"; bye" 2>/dev/null | sed 's#.*/##' | grep -E '^(index\.(html|php)|\.agence-.*|\.ovhconfig)$' | tr '\n' ' ')
+              log "- dossier \`$d\` : ${info:-(ni index ni marqueur)}"
+            else
+              log "- fichier \`$e\`"
+            fi
+          done < /tmp/racine.txt
 
       - name: Vérifier le dossier cible
         if: inputs.action != 'explore'
