@@ -141,7 +141,8 @@ a:hover { color: var(--color-accent-hover); }
 .skip-link {
   position: absolute;
   left: var(--space-4);
-  top: -100px;
+  top: auto;
+  transform: translateY(-200%);
   z-index: 100;
   padding: var(--space-3) var(--space-5);
   background: var(--color-bg);
@@ -150,11 +151,11 @@ a:hover { color: var(--color-accent-hover); }
   border: 2px solid var(--color-accent);
   border-radius: var(--radius-md);
 }
-.skip-link:focus { top: var(--space-2); }
+.skip-link:focus { top: var(--space-2); transform: none; }
 
 /* ---------- En-tête ---------- */
 .site-header {
-  position: sticky;
+  position: static;
   top: 0;
   z-index: 50;
   background: var(--color-bg);
@@ -195,9 +196,13 @@ a:hover { color: var(--color-accent-hover); }
 }
 .site-nav a:hover { color: var(--color-text); text-decoration: underline; }
 
-/* Mobile : nom, bouton et menu peuvent occuper 3 lignes (mesuré : 157 px à 375 px) */
-:root { --header-height: 10rem; }
+/* Mobile : en-tête non collant (évite qu'il masque les titres au zoom texte 200 %) */
+:root { --header-height: 0px; }
 @media (min-width: 48em) {
+  :root { --header-height: 7rem; }
+  .site-header { position: sticky; top: 0; }
+}
+@media (min-width: 64em) {
   :root { --header-height: 4.5rem; }
   .site-nav { order: 0; flex-basis: auto; margin-left: auto; }
   .site-nav ul { gap: 0 var(--space-5); }
@@ -244,6 +249,7 @@ a:hover { color: var(--color-accent-hover); }
   width: var(--photo-size);
   margin: 0;
 }
+.intro__caption { margin-top: var(--space-3); font-size: var(--fs-sm); color: var(--color-text-muted); text-align: center; }
 .intro__photo img {
   width: 100%;
   aspect-ratio: 1 / 1;
@@ -256,7 +262,7 @@ a:hover { color: var(--color-accent-hover); }
 .intro__place { font-size: var(--fs-sm); color: var(--color-text-muted); margin-bottom: var(--space-5); }
 .intro__hook { margin: 0 0 var(--space-6); font-size: var(--fs-lg); line-height: 1.5; }
 .intro__hook p { margin: 0 auto; }
-@media (min-width: 48em) {
+@media (min-width: 64em) {
   .intro {
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     align-items: center;
@@ -265,8 +271,6 @@ a:hover { color: var(--color-accent-hover); }
     gap: var(--space-7);
   }
   .intro__text p { margin-inline: 0; }
-}
-@media (min-width: 64em) {
   .intro { grid-template-columns: minmax(0, var(--photo-size-lg)) minmax(0, 1fr); }
   .intro__photo { width: min(100%, var(--photo-size-lg)); }
 }
@@ -377,3 +381,6 @@ a:hover { color: var(--color-accent-hover); }
 /* Pied de page en bas de fenêtre sur les pages courtes (404, plan du site) */
 body { min-height: 100vh; display: flex; flex-direction: column; }
 main { flex: 1 0 auto; }
+
+/* Coupure des mots longs (adresse e-mail, titres) au zoom texte 200 % */
+.page-content a, .page-content h1, .intro__text { overflow-wrap: anywhere; }
