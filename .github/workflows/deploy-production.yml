@@ -1,10 +1,15 @@
 name: Mise en ligne chez le client (production)
 
-# Envoie clients/<client>/site/ à la racine de l'hébergement du client, en SFTP.
-# Déclenchement manuel uniquement (onglet Actions ou API), depuis main.
-# Les identifiants sont des secrets de l'environnement GitHub « prod-<client> »
-# (Settings > Environments) : SFTP_HOST, SFTP_USER, SFTP_PASSWORD, REMOTE_DIR,
-# SITE_URL ; SFTP_PORT facultatif. Voir docs/deploiement-production.md.
+# Tous les sites clients sont hébergés sur l'hébergement OVH de l'agence (multisite).
+# Identifiants : les secrets du dépôt déjà utilisés pour la préproduction
+# (OVH_SFTP_HOST, OVH_SFTP_USER, OVH_SFTP_PASSWORD, OVH_SFTP_PORT facultatif).
+# Par client : fichier clients/<client>/production.json (non secret) :
+#   {"remote_dir": "dossier du multisite", "site_url": "https://domaine-du-client"}
+# Actions :
+#   explore : liste les dossiers de l'hébergement (aucune écriture)
+#   dry_run : simulation de l'envoi (aucune écriture)
+#   deploy  : envoi réel puis contrôle en ligne
+# Voir docs/deploiement-production.md.
 
 on:
   workflow_dispatch:
@@ -13,13 +18,14 @@ on:
         description: "Nom du dossier client (ex. thomas-fonteneau-marketing)"
         required: true
         type: string
-      htaccess:
-        description: "Ajouter .htaccess (ErrorDocument 404) si le site n'en contient pas"
-        required: false
-        type: boolean
-        default: true
-      dry_run:
-        description: "Simulation : vérifie tout sans rien envoyer"
+      action:
+        description: "explore, dry_run ou deploy"
+        required: true
+        type: choice
+        options: [explore, dry_run, deploy]
+        default: dry_run
+      first_deploy:
+        description: "Autoriser l'envoi dans un dossier qui contient déjà un site sans marqueur de l'agence"
         required: false
         type: boolean
         default: false
@@ -32,84 +38,111 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  production:
     runs-on: ubuntu-latest
-    environment: prod-${{ inputs.client }}
     env:
       CLIENT: ${{ inputs.client }}
-      SFTP_HOST: ${{ secrets.SFTP_HOST }}
-      SFTP_PORT: ${{ secrets.SFTP_PORT }}
-      SFTP_USER: ${{ secrets.SFTP_USER }}
-      LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
-      REMOTE_DIR: ${{ secrets.REMOTE_DIR }}
-      SITE_URL: ${{ secrets.SITE_URL }}
+      ACTION: ${{ inputs.action }}
+      FIRST: ${{ inputs.first_deploy }}
+      OVH_SFTP_HOST: ${{ secrets.OVH_SFTP_HOST }}
+      OVH_SFTP_PORT: ${{ secrets.OVH_SFTP_PORT }}
+      OVH_SFTP_USER: ${{ secrets.OVH_SFTP_USER }}
+      LFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
+      AGENCY_DIR: ${{ secrets.OVH_REMOTE_DIR }}
     steps:
       - name: Refuser hors de main
         if: github.ref != 'refs/heads/main'
         run: |
-          echo "::error::La mise en ligne se lance uniquement depuis main (branche actuelle : ${{ github.ref_name }})."
+          echo "::error::Lancement uniquement depuis main (branche : ${{ github.ref_name }})."
           exit 1
 
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
 
-      - name: Contrôles avant envoi
+      - name: Installer lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp jq
+
+      - name: Contrôles
+        id: cfg
         run: |
-          if ! [[ "$CLIENT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
-            echo "::error::Nom de client invalide : '$CLIENT'"; exit 1
+          [[ "$CLIENT" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "::error::Nom de client invalide"; exit 1; }
+          for v in OVH_SFTP_HOST OVH_SFTP_USER LFTP_PASSWORD; do [ -n "${!v}" ] || { echo "::error::Secret manquant : $v"; exit 1; }; done
+          if [ "$ACTION" = "explore" ]; then echo "Exploration seule."; exit 0; fi
+          f="clients/$CLIENT/production.json"
+          [ -f "$f" ] || { echo "::error::$f absent"; exit 1; }
+          RD=$(jq -er '.remote_dir' "$f") || { echo "::error::remote_dir absent de $f"; exit 1; }
+          URL=$(jq -er '.site_url' "$f") || { echo "::error::site_url absent de $f"; exit 1; }
+          RD="${RD%/}"
+          case "$RD" in ""|"/"|"."|"./"|"~"|"~/"|*".."*) echo "::error::remote_dir refusé : '$RD'"; exit 1;; esac
+          if [ -n "$AGENCY_DIR" ] && { [ "$RD" = "${AGENCY_DIR%/}" ] || [ "$RD" = "${AGENCY_DIR%/}/clients" ]; }; then
+            echo "::error::remote_dir pointe sur la racine de l'agence ou sur clients/ : refusé"; exit 1
           fi
-          [ -d "clients/$CLIENT/site" ] || { echo "::error::Dossier clients/$CLIENT/site introuvable"; exit 1; }
-          [ -f "clients/$CLIENT/site/index.html" ] || { echo "::error::index.html absent"; exit 1; }
-          if grep -rIl "À COMPLÉTER" "clients/$CLIENT/site" ; then
-            echo "::error::Repère [À COMPLÉTER] encore présent : mise en ligne refusée."; exit 1
-          fi
-          missing=""
-          for v in SFTP_HOST SFTP_USER REMOTE_DIR SITE_URL; do [ -n "${!v}" ] || missing="$missing $v"; done
-          [ -n "$LFTP_PASSWORD" ] || missing="$missing SFTP_PASSWORD"
-          if [ -n "$missing" ]; then
-            echo "::error::Secret(s) manquant(s) dans l'environnement prod-$CLIENT :$missing"; exit 1
-          fi
-          case "$REMOTE_DIR" in
-            "/"|"."|"./"|"~"|"~/") echo "::error::Dossier distant refusé : '$REMOTE_DIR'"; exit 1 ;;
-          esac
-          case "$SFTP_HOST" in *" "*|*"://"*|*"/"*) echo "::error::SFTP_HOST doit être un nom de serveur seul"; exit 1 ;; esac
-          echo "Contrôles OK pour $CLIENT -> $REMOTE_DIR ($SITE_URL)"
+          [[ "$URL" =~ ^https://[a-z0-9.-]+/?$ ]] || { echo "::error::site_url invalide : '$URL'"; exit 1; }
+          [ -f "clients/$CLIENT/site/index.html" ] || { echo "::error::clients/$CLIENT/site/index.html absent"; exit 1; }
+          if grep -rIl "À COMPLÉTER" "clients/$CLIENT/site"; then echo "::error::Repère [À COMPLÉTER] présent : refusé"; exit 1; fi
+          echo "rd=$RD" >> "$GITHUB_OUTPUT"; echo "url=${URL%/}" >> "$GITHUB_OUTPUT"
+          echo "Client $CLIENT -> dossier '$RD' -> $URL"
+
+      - name: Explorer l'hébergement (lecture seule)
+        if: inputs.action == 'explore'
+        run: |
+          PORT="${OVH_SFTP_PORT:-22}"
+          lftp -c "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;
+            open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;
+            pwd; cls -1 -d */ > /tmp/dirs.txt; bye"
+          echo "### Dossiers à la racine de l'hébergement" >> "$GITHUB_STEP_SUMMARY"
+          while read -r d; do
+            d="${d%/}"
+            info=$(lftp -c "set sftp:auto-confirm yes; open --env-password -u \"$OVH_SFTP_USER\" -p ${OVH_SFTP_PORT:-22} sftp://$OVH_SFTP_HOST; cls -1a \"$d/\"; bye" 2>/dev/null | sed 's#.*/##' | grep -E '^(index\.(html|php)|\.agence-.*)$' | tr '\n' ' ')
+            echo "- \`$d\` : ${info:-(ni index ni marqueur)}" | tee -a "$GITHUB_STEP_SUMMARY"
+          done < /tmp/dirs.txt
+
+      - name: Vérifier le dossier cible
+        if: inputs.action != 'explore'
+        env:
+          RD: ${{ steps.cfg.outputs.rd }}
+        run: |
+          PORT="${OVH_SFTP_PORT:-22}"
+          lftp -c "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;
+            open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;
+            cls -1a \"$RD/\" > /tmp/cible.txt; bye" || { echo "::error::Dossier '$RD' introuvable sur l'hébergement"; exit 1; }
+          sed -i 's#.*/##' /tmp/cible.txt
+          if grep -qx ".agence-$CLIENT" /tmp/cible.txt; then echo "Marqueur .agence-$CLIENT trouvé : dossier du client confirmé."
+          elif grep -q '^\.agence-' /tmp/cible.txt; then echo "::error::Le dossier porte le marqueur d'un AUTRE client : refusé"; exit 1
+          elif grep -qE '^index\.(html|php)$' /tmp/cible.txt && [ "$FIRST" != "true" ]; then
+            echo "::error::Le dossier contient déjà un site sans marqueur de l'agence. Relancer avec first_deploy=true seulement si ce dossier est bien celui de $CLIENT."; exit 1
+          else echo "Dossier accepté."; fi
 
       - name: Préparer les fichiers
+        if: inputs.action != 'explore'
         run: |
           rm -rf /tmp/deploy && cp -r "clients/$CLIENT/site" /tmp/deploy
-          if [ "${{ inputs.htaccess }}" = "true" ] && [ ! -f /tmp/deploy/.htaccess ]; then
-            printf 'ErrorDocument 404 /404.html\n' > /tmp/deploy/.htaccess
-            echo "Ajout de .htaccess (ErrorDocument 404 /404.html)"
-          fi
+          [ -f /tmp/deploy/.htaccess ] || printf 'ErrorDocument 404 /404.html\n' > /tmp/deploy/.htaccess
+          printf '%s\n' "$CLIENT" > "/tmp/deploy/.agence-$CLIENT"
           find /tmp/deploy -type f | sort
 
-      - name: Installer lftp
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-
-      - name: Envoyer sur l'hébergement du client (SFTP)
+      - name: Envoyer (ou simuler)
+        if: inputs.action != 'explore'
+        env:
+          RD: ${{ steps.cfg.outputs.rd }}
         run: |
-          PORT="${SFTP_PORT:-22}"
-          DRY=""; [ "${{ inputs.dry_run }}" = "true" ] && DRY="--dry-run"
+          PORT="${OVH_SFTP_PORT:-22}"
+          DRY=""; [ "$ACTION" = "dry_run" ] && DRY="--dry-run"
           lftp -c "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;
-            open --env-password -u \"$SFTP_USER\" -p $PORT sftp://$SFTP_HOST;
-            mirror --reverse --verbose $DRY --exclude-glob .DS_Store /tmp/deploy/ \"$REMOTE_DIR\";
-            bye"
+            open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;
+            mirror --reverse --verbose $DRY --exclude-glob .DS_Store /tmp/deploy/ \"$RD\"; bye"
 
       - name: Contrôle en ligne
-        if: ${{ inputs.dry_run != true }}
+        if: inputs.action != 'explore'
+        env:
+          URL: ${{ steps.cfg.outputs.url }}
         run: |
-          base="${SITE_URL%/}"
           fail=0
-          check() { code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$1"); echo "$code $1"; [ "$code" = "$2" ] || fail=1; }
-          check "$base/" 200
-          check "$base/robots.txt" 200
-          check "$base/sitemap.xml" 200
-          check "$base/page-inexistante-controle-agence" 404
-          {
-            echo "### Contrôle en ligne – $CLIENT"
-            for u in "/" "/robots.txt" "/sitemap.xml" "/page-inexistante-controle-agence"; do
-              echo "- $(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$base$u") $base$u"
-            done
-          } >> "$GITHUB_STEP_SUMMARY"
-          [ $fail = 0 ] || { echo "::error::Contrôle en ligne en échec (voir codes ci-dessus)"; exit 1; }
+          echo "### Contrôle en ligne – $CLIENT ($ACTION)" >> "$GITHUB_STEP_SUMMARY"
+          for pair in "/:200" "/robots.txt:200" "/sitemap.xml:200" "/page-inexistante-controle-agence:404"; do
+            p="${pair%%:*}"; want="${pair##*:}"
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$URL$p")
+            echo "- $code (attendu $want) $URL$p" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$code" = "$want" ] || fail=1
+          done
+          if [ "$ACTION" = "deploy" ] && [ $fail != 0 ]; then echo "::error::Contrôle en ligne en échec"; exit 1; fi

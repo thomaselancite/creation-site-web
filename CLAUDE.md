@@ -34,7 +34,7 @@ Chaque livrable = une page dans **Livrables**, reliée au **Projet**, avec :
 - Travail sur une branche `agent/<nom-client>/<role>-<sujet>`, puis pull request vers `main`.
 - **Fusion dans `main`** : en mode autonome, le chef de projet fusionne lui-même, uniquement après une recette sans anomalie bloquante ni majeure et sans repère `[À COMPLÉTER]` ; il note le commit dans le Journal. En mode accompagné, seul Thomas fusionne. Les autres agents ne fusionnent jamais.
 - Chaque fusion dans `main` envoie automatiquement les sites sur l'hébergement OVH de l'agence, en **préproduction** : `https://<domaine-agence>/clients/<nom-client>/` (non indexée).
-- **Mise en ligne chez le client** : workflow manuel `deploy-production.yml` (voir `docs/deploiement-production.md`), lancé par le chef de projet en mode autonome ou par Thomas. Identifiants dans l'environnement GitHub `prod-<nom-client>`, jamais dans le dépôt.
+- **Mise en ligne chez le client** : workflow manuel `deploy-production.yml` (voir `docs/deploiement-production.md`), lancé par le chef de projet en mode autonome ou par Thomas. Les sites clients sont sur l'hébergement OVH de l'agence (multisite) : mêmes secrets que la préproduction ; par client, seul un fichier non secret `clients/<nom-client>/production.json` (dossier et adresse).
 - **Liens relatifs uniquement** (`href="contact.html"`, `src="assets/img/logo.webp"`, `href="../index.html"`) : jamais de chemin commençant par `/` ni d'URL absolue vers le site lui-même. Le site doit fonctionner à l'identique dans le sous-dossier de préproduction et à la racine de l'hébergement du client.
 - Messages de commit en français, à l'impératif, courts.
 - **Jamais de secret** (mot de passe, jeton, clé) dans le dépôt.
