@@ -26,6 +26,11 @@ on:
         type: choice
         options: [explore, dry_run, deploy]
         default: dry_run
+      check_url:
+        description: "explore : adresse à interroger pour connaître le titre de la page en ligne (facultatif)"
+        required: false
+        type: string
+        default: ""
       first_deploy:
         description: "Autoriser l'envoi dans un dossier qui contient déjà un site sans marqueur de l'agence"
         required: false
@@ -113,6 +118,12 @@ jobs:
               log "- fichier \`$e\`"
             fi
           done < /tmp/racine.txt
+          if [ -n "${{ inputs.check_url }}" ]; then
+            u="${{ inputs.check_url }}"
+            code=$(curl -s -L -o /tmp/live.html -w "%{http_code}" --max-time 30 "$u" || true)
+            lt=$(tr '\n' ' ' < /tmp/live.html 2>/dev/null | grep -o '<title>[^<]*' | head -1 | sed 's#<title>##')
+            log "## En ligne : $u -> $code | titre : ${lt:-?}"
+          fi
           LOCAL_TITLE=""; [ -f "clients/$CLIENT/site/index.html" ] && LOCAL_TITLE=$(tr '\n' ' ' < "clients/$CLIENT/site/index.html" | grep -o '<title>[^<]*' | head -1 | sed 's#<title>##')
           log "Titre attendu : ${LOCAL_TITLE:-?}"
           log "## Sites trouvés (profondeur 4) : dossier -> domaine du sitemap"
