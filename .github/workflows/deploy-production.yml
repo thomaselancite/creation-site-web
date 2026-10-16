@@ -113,6 +113,17 @@ jobs:
               log "- fichier \`$e\`"
             fi
           done < /tmp/racine.txt
+          log "## Sites trouvés (profondeur 4) : dossier -> domaine du sitemap"
+          lftp -c "$C find -d 4 .; bye" > /tmp/arbo.txt 2>/dev/null || true
+          grep -E '/index\.(html|php)$' /tmp/arbo.txt | grep -vE '/(\.|node_modules|vendor|wp-content|wp-includes|wp-admin)' | sed 's#^\./##' | while read -r i; do
+            d="$(dirname "$i")"
+            dom=""
+            if grep -qx "./$d/sitemap.xml" /tmp/arbo.txt; then
+              dom=$(lftp -c "$C cat \"$d/sitemap.xml\"; bye" 2>/dev/null | grep -o '<loc>https\?://[^/<]*' | head -1 | sed 's#<loc>##')
+            fi
+            mk=$(grep -o "^\./$d/\.agence-[a-z0-9-]*$" /tmp/arbo.txt | sed 's#.*/##' | tr '\n' ' ')
+            log "- \`$d\` -> ${dom:-(pas de sitemap)} ${mk}"
+          done
 
       - name: Vérifier le dossier cible
         if: inputs.action != 'explore'
