@@ -9,7 +9,8 @@ name: Mise en ligne chez le client (production)
 #   explore : liste les dossiers de l'hébergement (aucune écriture)
 #   dry_run : simulation de l'envoi (aucune écriture)
 #   deploy  : envoi réel puis contrôle en ligne
-# Résultats aussi publiés en annotations (lisibles via l'API check-runs).
+# Résultats publiés dans la branche « resultats » : resultats/<client>/dernier.md
+# (lisibles par le chef de projet via l'API contents).
 # Voir docs/deploiement-production.md.
 
 on:
@@ -32,7 +33,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: deploy-production-${{ inputs.client }}
@@ -50,11 +51,20 @@ jobs:
       OVH_SFTP_USER: ${{ secrets.OVH_SFTP_USER }}
       LFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
       AGENCY_DIR: ${{ secrets.OVH_REMOTE_DIR }}
+      BASH_ENV: /tmp/fonctions.sh
     steps:
+      - name: Préparer le compte rendu
+        run: |
+          cat > /tmp/fonctions.sh <<'SH'
+          log() { echo "$*" | tee -a /tmp/resultats.md; }
+          err() { err "$*"; echo "ERREUR : $*" >> /tmp/resultats.md; }
+          SH
+          { echo "# $CLIENT – $ACTION"; echo; echo "Exécution ${{ github.run_id }}, $(date -u +%FT%TZ), commit ${GITHUB_SHA::7}"; echo; } > /tmp/resultats.md
+
       - name: Refuser hors de main
         if: github.ref != 'refs/heads/main'
         run: |
-          echo "::error::Lancement uniquement depuis main (branche : ${{ github.ref_name }})."
+          err "Lancement uniquement depuis main (branche : ${{ github.ref_name }})."
           exit 1
 
       - name: Récupérer le dépôt
@@ -66,23 +76,23 @@ jobs:
       - name: Contrôles
         id: cfg
         run: |
-          [[ "$CLIENT" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "::error::Nom de client invalide"; exit 1; }
-          for v in OVH_SFTP_HOST OVH_SFTP_USER LFTP_PASSWORD; do [ -n "${!v}" ] || { echo "::error::Secret manquant : $v"; exit 1; }; done
+          [[ "$CLIENT" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { err "Nom de client invalide"; exit 1; }
+          for v in OVH_SFTP_HOST OVH_SFTP_USER LFTP_PASSWORD; do [ -n "${!v}" ] || { err "Secret manquant : $v"; exit 1; }; done
           if [ "$ACTION" = "explore" ]; then echo "Exploration seule."; exit 0; fi
           f="clients/$CLIENT/production.json"
-          [ -f "$f" ] || { echo "::error::$f absent"; exit 1; }
-          RD=$(jq -er '.remote_dir' "$f") || { echo "::error::remote_dir absent de $f"; exit 1; }
-          URL=$(jq -er '.site_url' "$f") || { echo "::error::site_url absent de $f"; exit 1; }
+          [ -f "$f" ] || { err "$f absent"; exit 1; }
+          RD=$(jq -er '.remote_dir' "$f") || { err "remote_dir absent de $f"; exit 1; }
+          URL=$(jq -er '.site_url' "$f") || { err "site_url absent de $f"; exit 1; }
           RD="${RD%/}"
-          case "$RD" in ""|"/"|"."|"./"|"~"|"~/"|*".."*) echo "::error::remote_dir refusé : '$RD'"; exit 1;; esac
+          case "$RD" in ""|"/"|"."|"./"|"~"|"~/"|*".."*) err "remote_dir refusé : '$RD'"; exit 1;; esac
           if [ -n "$AGENCY_DIR" ] && { [ "$RD" = "${AGENCY_DIR%/}" ] || [ "$RD" = "${AGENCY_DIR%/}/clients" ]; }; then
-            echo "::error::remote_dir pointe sur la racine de l'agence ou sur clients/ : refusé"; exit 1
+            err "remote_dir pointe sur la racine de l'agence ou sur clients/ : refusé"; exit 1
           fi
-          [[ "$URL" =~ ^https://[a-z0-9.-]+/?$ ]] || { echo "::error::site_url invalide : '$URL'"; exit 1; }
-          [ -f "clients/$CLIENT/site/index.html" ] || { echo "::error::clients/$CLIENT/site/index.html absent"; exit 1; }
-          if grep -rIl "À COMPLÉTER" "clients/$CLIENT/site"; then echo "::error::Repère [À COMPLÉTER] présent : refusé"; exit 1; fi
+          [[ "$URL" =~ ^https://[a-z0-9.-]+/?$ ]] || { err "site_url invalide : '$URL'"; exit 1; }
+          [ -f "clients/$CLIENT/site/index.html" ] || { err "clients/$CLIENT/site/index.html absent"; exit 1; }
+          if grep -rIl "À COMPLÉTER" "clients/$CLIENT/site"; then err "Repère [À COMPLÉTER] présent : refusé"; exit 1; fi
           echo "rd=$RD" >> "$GITHUB_OUTPUT"; echo "url=${URL%/}" >> "$GITHUB_OUTPUT"
-          echo "Client $CLIENT -> dossier '$RD' -> $URL"
+          log "Client $CLIENT -> dossier '$RD' -> $URL"
 
       - name: Explorer l'hébergement (lecture seule)
         if: inputs.action == 'explore'
@@ -91,12 +101,11 @@ jobs:
           lftp -c "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;
             open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;
             pwd; cls -1 -d */ > /tmp/dirs.txt; bye"
-          echo "### Dossiers à la racine de l'hébergement" >> "$GITHUB_STEP_SUMMARY"
+          log "## Dossiers à la racine de l'hébergement"
           while read -r d; do
             d="${d%/}"
             info=$(lftp -c "set sftp:auto-confirm yes; open --env-password -u \"$OVH_SFTP_USER\" -p ${OVH_SFTP_PORT:-22} sftp://$OVH_SFTP_HOST; cls -1a \"$d/\"; bye" 2>/dev/null | sed 's#.*/##' | grep -E '^(index\.(html|php)|\.agence-.*)$' | tr '\n' ' ')
-            echo "- \`$d\` : ${info:-(ni index ni marqueur)}" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "::notice title=Dossier $d::${info:-(ni index ni marqueur)}"
+            log "- \`$d\` : ${info:-(ni index ni marqueur)}"
           done < /tmp/dirs.txt
 
       - name: Vérifier le dossier cible
@@ -107,13 +116,13 @@ jobs:
           PORT="${OVH_SFTP_PORT:-22}"
           lftp -c "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;
             open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;
-            cls -1a \"$RD/\" > /tmp/cible.txt; bye" || { echo "::error::Dossier '$RD' introuvable sur l'hébergement"; exit 1; }
+            cls -1a \"$RD/\" > /tmp/cible.txt; bye" || { err "Dossier '$RD' introuvable sur l'hébergement"; exit 1; }
           sed -i 's#.*/##' /tmp/cible.txt
-          if grep -qx ".agence-$CLIENT" /tmp/cible.txt; then echo "Marqueur .agence-$CLIENT trouvé : dossier du client confirmé."
-          elif grep -q '^\.agence-' /tmp/cible.txt; then echo "::error::Le dossier porte le marqueur d'un AUTRE client : refusé"; exit 1
+          if grep -qx ".agence-$CLIENT" /tmp/cible.txt; then log "Marqueur .agence-$CLIENT trouvé : dossier du client confirmé."
+          elif grep -q '^\.agence-' /tmp/cible.txt; then err "Le dossier porte le marqueur d'un AUTRE client : refusé"; exit 1
           elif grep -qE '^index\.(html|php)$' /tmp/cible.txt && [ "$FIRST" != "true" ]; then
-            echo "::error::Le dossier contient déjà un site sans marqueur de l'agence. Relancer avec first_deploy=true seulement si ce dossier est bien celui de $CLIENT."; exit 1
-          else echo "Dossier accepté."; fi
+            err "Le dossier contient déjà un site sans marqueur de l'agence. Relancer avec first_deploy=true seulement si ce dossier est bien celui de $CLIENT."; exit 1
+          else log "Dossier accepté."; fi
 
       - name: Préparer les fichiers
         if: inputs.action != 'explore'
@@ -140,12 +149,30 @@ jobs:
           URL: ${{ steps.cfg.outputs.url }}
         run: |
           fail=0
-          echo "### Contrôle en ligne – $CLIENT ($ACTION)" >> "$GITHUB_STEP_SUMMARY"
+          log "## Contrôle en ligne"
           for pair in "/:200" "/robots.txt:200" "/sitemap.xml:200" "/page-inexistante-controle-agence:404"; do
             p="${pair%%:*}"; want="${pair##*:}"
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$URL$p")
-            echo "- $code (attendu $want) $URL$p" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "::notice title=Contrôle $p::$code (attendu $want) $URL$p"
+            log "- $code (attendu $want) $URL$p"
             [ "$code" = "$want" ] || fail=1
           done
-          if [ "$ACTION" = "deploy" ] && [ $fail != 0 ]; then echo "::error::Contrôle en ligne en échec"; exit 1; fi
+          if [ "$ACTION" = "deploy" ] && [ $fail != 0 ]; then err "Contrôle en ligne en échec"; exit 1; fi
+
+      - name: Publier le compte rendu (branche resultats)
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          TOKEN: ${{ github.token }}
+        run: |
+          touch /tmp/resultats.md
+          printf '\nStatut : %s\n' "$JOB_STATUS" >> /tmp/resultats.md
+          cd "$RUNNER_TEMP" && rm -rf res && mkdir res && cd res
+          git init -q
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          if git fetch -q --depth 1 origin resultats 2>/dev/null; then git checkout -q -b resultats FETCH_HEAD; else git checkout -q --orphan resultats; fi
+          mkdir -p "$CLIENT"
+          cp /tmp/resultats.md "$CLIENT/${{ github.run_id }}.md"
+          cp /tmp/resultats.md "$CLIENT/dernier.md"
+          git add -A
+          git -c user.name="agence-web" -c user.email="agence-web@users.noreply.github.com" commit -qm "Compte rendu $ACTION $CLIENT (${{ github.run_id }})"
+          git push -q origin resultats
