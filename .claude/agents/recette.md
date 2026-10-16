@@ -14,6 +14,7 @@ Tests minimum :
 - formulaires (si présents) ;
 - validité HTML, poids des pages et des images ;
 - `sitemap.xml`, `robots.txt`, balises canoniques ;
-- absence de repères `[À COMPLÉTER` dans le site.
+- absence de repères `[À COMPLÉTER` dans le site ;
+- après mise en ligne : relire le résumé « Contrôle en ligne » du workflow `deploy-production.yml` (200 sur `/`, `/robots.txt`, `/sitemap.xml` ; 404 sur une page inexistante).
 
 Ne déclarer « prêt pour la livraison » que s'il ne reste aucune anomalie bloquante ou majeure.

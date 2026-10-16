@@ -8,7 +8,9 @@
 | 4 | Contenus | Rédacteur, SEO, Directeur artistique | Arborescence validée | « Textes », « SEO », « Charte graphique » | Client |
 | 5 | Développement | Développeur | Contenus validés | Pull request vers `main` + livrable « Code / pull request » ; après fusion, préproduction sur `https://<domaine-agence>/clients/<nom-client>/` | Thomas |
 | 6 | Recette | Recette, Conformité | Site en préproduction | « Rapport de recette », « Conformité » | Client |
-| 7 | Livraison | Thomas | Recette validée | Thomas copie `clients/<nom-client>/site/` sur l'hébergement du client | — |
+| 7 | Livraison | Chef de projet (mode autonome) ou Thomas | Recette sans anomalie bloquante/majeure | Fusion dans `main`, puis workflow `deploy-production.yml` vers l'hébergement du client et contrôle en ligne | Thomas (en bloc, à la fin) |
+
+> En **mode autonome** (par défaut), la colonne « Validation » n'est pas bloquante : Thomas valide en bloc à la fin. En **mode accompagné**, chaque étape attend la validation indiquée.
 
 ## Comment lancer l'équipe
 Dans une session Claude ouverte sur ce dépôt :
