@@ -9,6 +9,7 @@ name: Mise en ligne chez le client (production)
 #   explore : liste les dossiers de l'hébergement (aucune écriture)
 #   dry_run : simulation de l'envoi (aucune écriture)
 #   deploy  : envoi réel puis contrôle en ligne
+# Résultats aussi publiés en annotations (lisibles via l'API check-runs).
 # Voir docs/deploiement-production.md.
 
 on:
@@ -95,6 +96,7 @@ jobs:
             d="${d%/}"
             info=$(lftp -c "set sftp:auto-confirm yes; open --env-password -u \"$OVH_SFTP_USER\" -p ${OVH_SFTP_PORT:-22} sftp://$OVH_SFTP_HOST; cls -1a \"$d/\"; bye" 2>/dev/null | sed 's#.*/##' | grep -E '^(index\.(html|php)|\.agence-.*)$' | tr '\n' ' ')
             echo "- \`$d\` : ${info:-(ni index ni marqueur)}" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Dossier $d::${info:-(ni index ni marqueur)}"
           done < /tmp/dirs.txt
 
       - name: Vérifier le dossier cible
@@ -143,6 +145,7 @@ jobs:
             p="${pair%%:*}"; want="${pair##*:}"
             code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$URL$p")
             echo "- $code (attendu $want) $URL$p" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Contrôle $p::$code (attendu $want) $URL$p"
             [ "$code" = "$want" ] || fail=1
           done
           if [ "$ACTION" = "deploy" ] && [ $fail != 0 ]; then echo "::error::Contrôle en ligne en échec"; exit 1; fi
