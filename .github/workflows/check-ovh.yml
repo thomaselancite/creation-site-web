@@ -1,0 +1,62 @@
+name: Vérification connexion OVH
+
+# Test sans écriture : vérifie les secrets, la connexion SFTP et le dossier distant.
+# N'envoie et ne modifie aucun fichier sur l'hébergement.
+
+on:
+  push:
+    paths:
+      - ".github/workflows/check-ovh.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      OVH_SFTP_HOST: ${{ secrets.OVH_SFTP_HOST }}
+      OVH_SFTP_PORT: ${{ secrets.OVH_SFTP_PORT }}
+      OVH_SFTP_USER: ${{ secrets.OVH_SFTP_USER }}
+      LFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
+      OVH_REMOTE_DIR: ${{ secrets.OVH_REMOTE_DIR }}
+      OVH_REMOTE_DIR_PREVIEW: ${{ secrets.OVH_REMOTE_DIR_PREVIEW }}
+    steps:
+      - name: 1. Secrets présents
+        run: |
+          ok=true
+          for v in OVH_SFTP_HOST OVH_SFTP_USER OVH_REMOTE_DIR; do
+            if [ -n "${!v}" ]; then echo "OK      $v"; else echo "MANQUANT $v"; ok=false; fi
+          done
+          if [ -n "$LFTP_PASSWORD" ]; then echo "OK      OVH_SFTP_PASSWORD"; else echo "MANQUANT OVH_SFTP_PASSWORD"; ok=false; fi
+          [ -n "$OVH_SFTP_PORT" ] && echo "OK      OVH_SFTP_PORT (facultatif)" || echo "absent  OVH_SFTP_PORT (facultatif, 22 par défaut)"
+          [ -n "$OVH_REMOTE_DIR_PREVIEW" ] && echo "OK      OVH_REMOTE_DIR_PREVIEW (facultatif)" || echo "absent  OVH_REMOTE_DIR_PREVIEW (facultatif)"
+          case "$OVH_SFTP_HOST" in *" "*|*"://"*|*"/"*) echo "ATTENTION OVH_SFTP_HOST doit être un nom de serveur seul (sans sftp://, sans espace, sans /)"; ok=false;; esac
+          $ok
+
+      - name: 2. Installer lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: 3. Connexion SFTP et dossier distant (lecture seule)
+        run: |
+          PORT="${OVH_SFTP_PORT:-22}"
+          check_dir() {
+            label="$1"; dir="$2"
+            if lftp -c "
+                set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;
+                open --env-password -u \"$OVH_SFTP_USER\" -p $PORT sftp://$OVH_SFTP_HOST;
+                cd \"$dir\" && cls -1a > /tmp/liste.txt
+              "; then
+              n=$(grep -cvE '^\.{1,2}/?$' /tmp/liste.txt || true)
+              grep -qE '^index\.(html|php)$' /tmp/liste.txt && idx="présent" || idx="absent"
+              echo "OK      $label : connexion réussie, dossier trouvé, $n élément(s), index : $idx"
+              echo "- $label : connexion OK, dossier trouvé, $n élément(s), index : $idx" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "ECHEC   $label : connexion refusée ou dossier introuvable"
+              echo "- $label : ECHEC (connexion ou dossier)" >> "$GITHUB_STEP_SUMMARY"
+              return 1
+            fi
+          }
+          check_dir "Production (OVH_REMOTE_DIR)" "$OVH_REMOTE_DIR"
+          if [ -n "$OVH_REMOTE_DIR_PREVIEW" ]; then check_dir "Préproduction (OVH_REMOTE_DIR_PREVIEW)" "$OVH_REMOTE_DIR_PREVIEW"; fi
