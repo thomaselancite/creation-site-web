@@ -1,0 +1,2 @@
+# Page d'erreur personnalisée
+ErrorDocument 404 /404.html

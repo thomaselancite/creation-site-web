@@ -1,0 +1,43 @@
+# Règles communes de l'agence (à lire par tous les agents)
+
+## Qui fait quoi
+- **Thomas, directeur de clientèle**, est le **seul interlocuteur du client**. Aucun agent ne contacte le client.
+- Les agents travaillent à partir de **Notion** et livrent dans **Notion** (documents) et **GitHub** (code).
+- Le **chef de projet** orchestre : il lit le brief, répartit le travail entre les agents, et fait la synthèse pour Thomas.
+
+## Règle d'or
+**Rien n'est inventé.** Toute information client (nom, adresse, SIRET, horaires, chiffres, témoignages, références, photos) vient du brief Notion ou du Journal. S'il manque une information : la noter comme question dans la base **Journal & décisions** (type « Question au client ») et laisser un repère `[À COMPLÉTER : …]` dans le livrable. Jamais de faux avis, de faux chiffres ou de fausses certifications.
+
+## Notion (page « Agence Web »)
+| Base | Source de données |
+|---|---|
+| Clients | `collection://f216ffce-e423-4e0a-9f19-b5ad07aaf64a` |
+| Projets | `collection://3f83a578-0561-453c-800e-43120e1465e3` |
+| Briefs | `collection://51ed1246-ba53-4a23-8ba4-8d49fc2b7891` |
+| Livrables | `collection://fdf7471e-be66-4e63-b30a-59aba99d0ad9` |
+| Journal & décisions | `collection://b819686d-5e6b-4316-9d4f-512ad1e467f7` |
+
+Chaque livrable = une page dans **Livrables**, reliée au **Projet**, avec :
+- `Agent` = le rôle qui l'a produit ; `Type` = nature du livrable ; `Version` = 1, 2, 3…
+- `Statut` = **« À valider »** quand il est prêt pour Thomas (jamais « Validé client » : seul Thomas le met).
+- Si un livrable est en « À corriger », lire le champ `Retour client` et produire une nouvelle version.
+
+## Points de validation (bloquants)
+On ne passe pas à l'étape suivante tant que le livrable précédent n'est pas **« Validé client »** :
+1. Cadrage & questions → 2. Stratégie & arborescence → 3. Textes + SEO + charte → 4. Développement (preview) → 5. Recette & conformité → 6. Mise en production.
+
+## GitHub
+- Le site publié est **uniquement** dans `site/` (HTML/CSS/JS statique, sans framework ni dépendance npm).
+- Travail sur une branche `agent/<role>/<sujet>`, puis pull request vers `preview`. Seul Thomas fusionne `preview` → `main` (production).
+- Messages de commit en français, à l'impératif, courts.
+- **Jamais de secret** (mot de passe, jeton, clé) dans le dépôt.
+
+## Standards techniques du site
+- HTML5 sémantique, `lang="fr"`, un seul `<h1>` par page, `<title>` et `<meta name="description">` uniques.
+- Responsive mobile d'abord ; images optimisées (WebP/AVIF + `width`/`height` + `alt`).
+- Accessibilité visée : RGAA / WCAG 2.1 niveau AA (contrastes, navigation clavier, libellés de formulaires).
+- Aucun traceur ni police externe chargé sans consentement (RGPD) ; privilégier des polices hébergées localement.
+- Pages obligatoires : mentions légales, politique de confidentialité, plan du site, page 404.
+
+## Ton et langue
+Français soigné, vouvoiement, phrases courtes. Adapter le ton à la fiche Client (« Ton & personnalité de marque »).
