@@ -1,44 +1,42 @@
 # Mise en ligne chez le client (production)
 
-Le workflow `.github/workflows/deploy-production.yml` envoie `clients/<client>/site/` à la
-racine de l'hébergement du client, puis vérifie que le site répond. Il se lance **à la main**
-(onglet Actions > « Mise en ligne chez le client » > Run workflow) ou par le chef de projet
-via l'API GitHub, **uniquement depuis `main`**.
+Tous les sites clients sont hébergés sur **l'hébergement OVH de l'agence** (un domaine par
+client, ajouté en multisite). Le workflow `.github/workflows/deploy-production.yml` réutilise
+donc les **secrets déjà en place pour la préproduction** (`OVH_SFTP_HOST`, `OVH_SFTP_USER`,
+`OVH_SFTP_PASSWORD`, `OVH_SFTP_PORT`) : **aucun réglage GitHub par client**.
 
-## Mise en service, une fois par client (Thomas)
+## Par client : un fichier dans le dépôt (aucun secret)
 
-1. GitHub > dépôt > **Settings > Environments > New environment**.
-   Nom : `prod-<client>` (exactement le nom du dossier, ex. `prod-thomas-fonteneau-marketing`).
-2. Dans cet environnement, **Environment secrets** :
+`clients/<client>/production.json` :
 
-| Secret | Contenu | Obligatoire |
-|---|---|---|
-| `SFTP_HOST` | serveur SFTP de l'hébergement du client (espace client OVH > Hébergements > FTP-SSH), sans `sftp://` | oui |
-| `SFTP_USER` | identifiant FTP/SSH | oui |
-| `SFTP_PASSWORD` | mot de passe FTP/SSH | oui |
-| `REMOTE_DIR` | dossier racine du site du client (onglet « Multisite » : ex. `www`) | oui |
-| `SITE_URL` | adresse définitive, ex. `https://tfntn.fr` | oui |
-| `SFTP_PORT` | port, 22 par défaut | non |
+```json
+{ "remote_dir": "dossier-du-multisite", "site_url": "https://domaine-du-client" }
+```
 
-3. Facultatif : **Required reviewers** = Thomas, si chaque mise en ligne doit attendre
-   son clic d'approbation (le chef de projet ne pourra alors plus livrer seul).
+`remote_dir` est le dossier racine du domaine, tel qu'indiqué dans l'onglet **Multisite** de
+l'hébergement OVH. Le chef de projet peut le retrouver seul avec l'action `explore`.
 
-Les identifiants restent dans GitHub : jamais dans le dépôt, ni dans Notion.
+Côté OVH, Thomas ajoute seulement le domaine du client en multisite (comme pour tfntn.fr).
 
-## Ce que fait le workflow
+## Actions (lancement manuel, depuis `main`)
 
-1. Refuse de tourner hors de `main`, si le dossier client n'existe pas, s'il reste un
-   repère `[À COMPLÉTER]` dans le site, ou si un secret manque.
-2. Ajoute un `.htaccess` contenant `ErrorDocument 404 /404.html` **si le site n'en a pas
-   déjà un** (option `htaccess`, activée par défaut). Attention : il remplace un
-   `.htaccess` déjà présent à la racine de l'hébergement du client.
-3. Envoie les fichiers en SFTP (ajout et remplacement ; rien n'est supprimé sur
-   l'hébergement). Option `dry_run` : simulation sans envoi.
-4. Contrôle en ligne : `/`, `/robots.txt`, `/sitemap.xml` doivent répondre 200, une page
-   inexistante doit répondre 404. Résultat dans le résumé de l'exécution.
+- `explore` : liste les dossiers de l'hébergement et signale ceux qui contiennent un site
+  ou un marqueur de l'agence. N'écrit rien.
+- `dry_run` : vérifie tout et simule l'envoi. N'écrit rien.
+- `deploy` : envoie `clients/<client>/site/`, ajoute `.htaccess` (`ErrorDocument 404 /404.html`)
+  s'il n'y en a pas et un marqueur `.agence-<client>`, puis contrôle en ligne
+  (200 sur `/`, `/robots.txt`, `/sitemap.xml` ; 404 sur une page inexistante).
+
+## Garde-fous
+
+- Refus hors de `main`, s'il reste un `[À COMPLÉTER]`, si `remote_dir` est vide, contient `..`,
+  ou pointe sur la racine de l'agence ou sur `clients/`.
+- Refus si le dossier porte le marqueur d'un autre client.
+- Refus si le dossier contient déjà un site sans marqueur, sauf `first_deploy=true` (premier
+  envoi dans un dossier dont on est sûr qu'il est celui du client).
+- Rien n'est supprimé sur l'hébergement (ajout et remplacement seulement).
 
 ## Jeton du chef de projet
 
-Pour lancer ce workflow et lire son résultat, le jeton `github-token.txt` (fine-grained,
-dépôt `creation-site-web`) doit avoir : Contents (lecture/écriture), Pull requests
-(lecture/écriture), Actions (lecture/écriture), Workflows (écriture).
+`github-token.txt` (fine-grained, dépôt `creation-site-web`) : Contents, Pull requests,
+Actions en lecture/écriture ; Workflows en écriture.
