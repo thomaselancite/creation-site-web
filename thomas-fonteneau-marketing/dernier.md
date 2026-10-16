@@ -1,6 +1,6 @@
 # thomas-fonteneau-marketing – explore
 
-Exécution 38919578504, 2026-10-16T14:54:35Z, commit 79539c8
+Exécution 38919891074, 2026-10-16T14:56:51Z, commit eae00df
 
 Dossier de connexion : 
 ## Contenu de la racine de l'hébergement
@@ -19,35 +19,36 @@ Dossier de connexion :
 - dossier `dev2` : (ni index ni marqueur)
 - dossier `dev3` : (ni index ni marqueur)
 - dossier `prod` : (ni index ni marqueur)
+Titre attendu : Thomas Fonteneau – Chef de projet marketing digital, Nantes
 ## Sites trouvés (profondeur 4) : dossier -> domaine du sitemap
-- `dev/dir` -> (pas de sitemap) 
-- `dev/int` -> (pas de sitemap) 
-- `dev/j` -> (pas de sitemap) 
-- `dev/sober` -> (pas de sitemap) 
-- `dev/theplus` -> (pas de sitemap) 
-- `dev/thomas` -> (pas de sitemap) 
-- `dev/toto` -> (pas de sitemap) 
-- `dev/wbh` -> (pas de sitemap) 
-- `dev/xstore` -> (pas de sitemap) 
-- `dev2/claire` -> (pas de sitemap) 
-- `dev3/lbc` -> (pas de sitemap) 
-- `prod/50` -> (pas de sitemap) 
-- `prod/app-izical` -> (pas de sitemap) 
-- `prod/bullshit` -> (pas de sitemap) 
-- `prod/cosmo` -> (pas de sitemap) 
-- `prod/cosmomarketing` -> (pas de sitemap) 
-- `prod/generatepress` -> (pas de sitemap) 
-- `prod/go` -> (pas de sitemap) 
-- `prod/health` -> (pas de sitemap) 
-- `prod/hello` -> (pas de sitemap) 
-- `prod/izical` -> (pas de sitemap) 
-- `prod/journaldunguerisseur` -> (pas de sitemap) 
-- `prod/lhopliteapreslhoplite` -> (pas de sitemap) 
-- `prod/monsieur` -> (pas de sitemap) 
-- `prod/netlinking` -> (pas de sitemap) 
-- `prod/nutri` -> (pas de sitemap) 
-- `prod/tbl` -> (pas de sitemap) 
-- `prod/tf` -> (pas de sitemap) 
-- `prod/voyages` -> (pas de sitemap) 
+- `dev/dir` -> (pas de sitemap)  | titre : construction-renovation - Accueil - 24/06/2020
+- `dev/int` -> (pas de sitemap)  | titre : ?
+- `dev/j` -> (pas de sitemap)  | titre : ?
+- `dev/sober` -> (pas de sitemap)  | titre : ?
+- `dev/theplus` -> (pas de sitemap)  | titre : ?
+- `dev/thomas` -> (pas de sitemap)  | titre : ?
+- `dev/toto` -> (pas de sitemap)  | titre : ?
+- `dev/wbh` -> (pas de sitemap)  | titre : ?
+- `dev/xstore` -> (pas de sitemap)  | titre : ?
+- `dev2/claire` -> (pas de sitemap)  | titre : ?
+- `dev3/lbc` -> (pas de sitemap)  | titre : ?
+- `prod/50` -> (pas de sitemap)  | titre : ?
+- `prod/app-izical` -> (pas de sitemap)  | titre : ?
+- `prod/bullshit` -> (pas de sitemap)  | titre : ?
+- `prod/cosmo` -> (pas de sitemap)  | titre : ?
+- `prod/cosmomarketing` -> (pas de sitemap)  | titre : ?
+- `prod/generatepress` -> (pas de sitemap)  | titre : ?
+- `prod/go` -> (pas de sitemap)  | titre : ?
+- `prod/health` -> (pas de sitemap)  | titre : Health Tracker - Poids & Nutrition
+- `prod/hello` -> (pas de sitemap)  | titre : Hello! tfntn.fr
+- `prod/izical` -> (pas de sitemap)  | titre : ?
+- `prod/journaldunguerisseur` -> (pas de sitemap)  | titre : ?
+- `prod/lhopliteapreslhoplite` -> (pas de sitemap)  | titre : ?
+- `prod/monsieur` -> (pas de sitemap)  | titre : ?
+- `prod/netlinking` -> (pas de sitemap)  | titre : ?
+- `prod/nutri` -> (pas de sitemap)  | titre : Nutri-track
+- `prod/tbl` -> (pas de sitemap)  | titre : To-Buy List
+- `prod/tf` -> (pas de sitemap)  | titre : ?
+- `prod/voyages` -> (pas de sitemap)  | titre : ?
 
 Statut : success
