@@ -1,0 +1,115 @@
+name: Mise en ligne chez le client (production)
+
+# Envoie clients/<client>/site/ à la racine de l'hébergement du client, en SFTP.
+# Déclenchement manuel uniquement (onglet Actions ou API), depuis main.
+# Les identifiants sont des secrets de l'environnement GitHub « prod-<client> »
+# (Settings > Environments) : SFTP_HOST, SFTP_USER, SFTP_PASSWORD, REMOTE_DIR,
+# SITE_URL ; SFTP_PORT facultatif. Voir docs/deploiement-production.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      client:
+        description: "Nom du dossier client (ex. thomas-fonteneau-marketing)"
+        required: true
+        type: string
+      htaccess:
+        description: "Ajouter .htaccess (ErrorDocument 404) si le site n'en contient pas"
+        required: false
+        type: boolean
+        default: true
+      dry_run:
+        description: "Simulation : vérifie tout sans rien envoyer"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production-${{ inputs.client }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: prod-${{ inputs.client }}
+    env:
+      CLIENT: ${{ inputs.client }}
+      SFTP_HOST: ${{ secrets.SFTP_HOST }}
+      SFTP_PORT: ${{ secrets.SFTP_PORT }}
+      SFTP_USER: ${{ secrets.SFTP_USER }}
+      LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+      REMOTE_DIR: ${{ secrets.REMOTE_DIR }}
+      SITE_URL: ${{ secrets.SITE_URL }}
+    steps:
+      - name: Refuser hors de main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::La mise en ligne se lance uniquement depuis main (branche actuelle : ${{ github.ref_name }})."
+          exit 1
+
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Contrôles avant envoi
+        run: |
+          if ! [[ "$CLIENT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::Nom de client invalide : '$CLIENT'"; exit 1
+          fi
+          [ -d "clients/$CLIENT/site" ] || { echo "::error::Dossier clients/$CLIENT/site introuvable"; exit 1; }
+          [ -f "clients/$CLIENT/site/index.html" ] || { echo "::error::index.html absent"; exit 1; }
+          if grep -rIl "À COMPLÉTER" "clients/$CLIENT/site" ; then
+            echo "::error::Repère [À COMPLÉTER] encore présent : mise en ligne refusée."; exit 1
+          fi
+          missing=""
+          for v in SFTP_HOST SFTP_USER REMOTE_DIR SITE_URL; do [ -n "${!v}" ] || missing="$missing $v"; done
+          [ -n "$LFTP_PASSWORD" ] || missing="$missing SFTP_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Secret(s) manquant(s) dans l'environnement prod-$CLIENT :$missing"; exit 1
+          fi
+          case "$REMOTE_DIR" in
+            "/"|"."|"./"|"~"|"~/") echo "::error::Dossier distant refusé : '$REMOTE_DIR'"; exit 1 ;;
+          esac
+          case "$SFTP_HOST" in *" "*|*"://"*|*"/"*) echo "::error::SFTP_HOST doit être un nom de serveur seul"; exit 1 ;; esac
+          echo "Contrôles OK pour $CLIENT -> $REMOTE_DIR ($SITE_URL)"
+
+      - name: Préparer les fichiers
+        run: |
+          rm -rf /tmp/deploy && cp -r "clients/$CLIENT/site" /tmp/deploy
+          if [ "${{ inputs.htaccess }}" = "true" ] && [ ! -f /tmp/deploy/.htaccess ]; then
+            printf 'ErrorDocument 404 /404.html\n' > /tmp/deploy/.htaccess
+            echo "Ajout de .htaccess (ErrorDocument 404 /404.html)"
+          fi
+          find /tmp/deploy -type f | sort
+
+      - name: Installer lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Envoyer sur l'hébergement du client (SFTP)
+        run: |
+          PORT="${SFTP_PORT:-22}"
+          DRY=""; [ "${{ inputs.dry_run }}" = "true" ] && DRY="--dry-run"
+          lftp -c "set sftp:auto-confirm yes; set net:max-retries 2; set net:timeout 30;
+            open --env-password -u \"$SFTP_USER\" -p $PORT sftp://$SFTP_HOST;
+            mirror --reverse --verbose $DRY --exclude-glob .DS_Store /tmp/deploy/ \"$REMOTE_DIR\";
+            bye"
+
+      - name: Contrôle en ligne
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          base="${SITE_URL%/}"
+          fail=0
+          check() { code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$1"); echo "$code $1"; [ "$code" = "$2" ] || fail=1; }
+          check "$base/" 200
+          check "$base/robots.txt" 200
+          check "$base/sitemap.xml" 200
+          check "$base/page-inexistante-controle-agence" 404
+          {
+            echo "### Contrôle en ligne – $CLIENT"
+            for u in "/" "/robots.txt" "/sitemap.xml" "/page-inexistante-controle-agence"; do
+              echo "- $(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$base$u") $base$u"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ $fail = 0 ] || { echo "::error::Contrôle en ligne en échec (voir codes ci-dessus)"; exit 1; }

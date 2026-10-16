@@ -9,5 +9,5 @@ clients/<nom-client>/
 ```
 
 - Préproduction : `clients/<nom-client>/site/` est envoyé vers `<OVH_REMOTE_DIR>/clients/<nom-client>/`, consultable à l'adresse `https://<votre-domaine>/clients/<nom-client>/` (non indexée).
-- Mise en ligne définitive : Thomas récupère le contenu de `site/` et le déploie lui-même sur l'hébergement du client.
+- Mise en ligne définitive : workflow manuel `deploy-production.yml` (environnement GitHub `prod-<nom-client>`), voir `docs/deploiement-production.md`.
 - Les infos client, le brief et les livrables restent dans Notion (page « Agence Web »).

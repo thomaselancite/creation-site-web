@@ -3,7 +3,7 @@ name: Déploiement OVH (préproduction clients)
 # Envoie chaque clients/<nom>/site/ vers <dossier distant>/clients/<nom>/ en SFTP.
 # - push sur main    -> secret OVH_REMOTE_DIR
 # - push sur preview -> secret OVH_REMOTE_DIR_PREVIEW (facultatif)
-# La mise en ligne chez le client est faite à la main par Thomas.
+# La mise en ligne chez le client se fait avec deploy-production.yml.
 # Mise en service : voir docs/deploiement-ovh.md
 
 on:
