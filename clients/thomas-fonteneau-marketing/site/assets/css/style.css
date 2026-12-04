@@ -38,15 +38,17 @@
   --col-gap: clamp(1rem, 2vw, 2rem);
   --slide-pad: clamp(1.5rem, 4vh, 3.5rem);
   --stage-max: 76rem;
-  --header-h: 4rem;
   --radius: 1.25rem;
 
   --ease-out: cubic-bezier(.2, .7, .2, 1);
   --stagger: 90ms;
 
-  --progress-h: 4px;
-  --progress-track: var(--a-cobalt-pale);
+  --progress-w: 6px;
+  --progress-right: 1.375rem;
+  --progress-ring-w: 2px;
+  --progress-track: var(--a-pervenche);
   --progress-fill: var(--a-cobalt);
+  --progress-ring: var(--a-blanc);
 
   --kpi-color: var(--a-cobalt);
   --kpi-dur: 1200ms;
@@ -80,7 +82,7 @@ a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 strong { font-weight: 700; }
 
-.slide--7, .site-footer {
+.slide--9, .site-footer {
   --bg: var(--a-encre); --fg: var(--a-blanc); --fg-muted: var(--a-blanc);
   --accent: var(--a-pervenche); --focus: var(--a-pervenche);
   background: var(--bg); color: var(--fg);
@@ -91,7 +93,7 @@ strong { font-weight: 700; }
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 .skip-link {
-  position: fixed; left: 1rem; top: calc(var(--progress-h) + .5rem); z-index: 200;
+  position: fixed; left: 1rem; top: .5rem; z-index: 200;
   padding: .75rem 1.25rem; border-radius: .5rem;
   background: var(--a-encre); color: var(--a-blanc); font-weight: 600;
   transform: translateY(-300%);
@@ -108,34 +110,16 @@ strong { font-weight: 700; }
 .btn--primary:hover { background: var(--a-cobalt-fonce); border-color: var(--a-cobalt-fonce); }
 .btn--secondary { background: var(--a-blanc); color: var(--a-cobalt); }
 .btn--secondary:hover { background: var(--a-cobalt-pale); }
-.btn--compact { padding: .5rem 1rem; font-size: .9375rem; white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) {
   .btn:active { transform: translateY(1px); }
 }
-
-/* ---------- En-tête ---------- */
-.site-header {
-  position: fixed; inset: var(--progress-h) 0 auto 0; z-index: 90;
-  height: var(--header-h);
-  background: var(--a-blanc); color: var(--a-encre);
-  border-bottom: 1px solid var(--a-cobalt-pale);
-}
-.site-header__inner {
-  height: 100%; width: min(100%, calc(var(--stage-max) + 2 * var(--gutter)));
-  margin-inline: auto; padding-inline: var(--gutter);
-  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
-}
-.site-name { font-weight: 700; color: var(--a-encre); text-decoration: none; white-space: nowrap; }
-.site-nav ul { display: flex; gap: clamp(1rem, 2.5vw, 2.25rem); }
-.site-nav a { color: var(--a-encre); font-weight: 500; text-decoration: none; white-space: nowrap; }
-.site-nav a:hover, .site-nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--a-cobalt); text-decoration-thickness: 2px; }
 
 /* ---------- Diapositives : mécanique ---------- */
 .slide {
   position: relative;
   display: grid;
   align-content: center;
-  padding: calc(var(--progress-h) + var(--header-h) + var(--slide-pad)) var(--gutter) var(--slide-pad);
+  padding: var(--slide-pad) var(--gutter);
 }
 .slide__stage { width: min(100%, var(--stage-max)); margin-inline: auto; }
 
@@ -154,7 +138,7 @@ strong { font-weight: 700; }
 }
 /* Mobile : diapos d'au moins un écran, aimantation souple */
 @media (max-width: 47.99em) {
-  html { scroll-snap-type: y proximity; scroll-padding-top: var(--progress-h); }
+  html { scroll-snap-type: y proximity; }
   .slide { min-height: 100vh; min-height: 100svh; align-content: start; scroll-snap-align: start; }
   .slide--1 { scroll-snap-align: none; }
   .is-deck .site-footer { scroll-snap-align: end; }
@@ -162,21 +146,27 @@ strong { font-weight: 700; }
 /* Fenêtre large mais très basse : défilement libre */
 @media (min-width: 48em) and (max-height: 29.99em) {
   .slide { min-height: auto; align-content: start; }
-  html { scroll-padding-top: calc(var(--progress-h) + var(--header-h)); }
 }
 
-/* ---------- Barre de progression ---------- */
+/* ---------- Barre de progression (verticale, à droite) ---------- */
+/* Rail pervenche, remplissage cobalt de haut en bas, liseré blanc :
+   la barre reste lisible sur les fonds blancs comme sur les fonds sombres (diapo contact, pied de page). */
 .progress {
-  position: fixed; inset: 0 0 auto 0; z-index: 100;
-  height: var(--progress-h);
+  position: fixed; z-index: 100;
+  right: var(--progress-right); top: 18vh; top: 18svh;
+  width: var(--progress-w); height: 64vh; height: 64svh;
+  border-radius: 999px; overflow: hidden;
   background: var(--progress-track);
+  /* double liseré : cobalt (≥ 3:1 sur fond clair) + blanc (≥ 3:1 sur fond sombre) */
+  box-shadow: 0 0 0 1.5px var(--a-cobalt), 0 0 0 3px var(--a-blanc);
   display: none;
+  pointer-events: none;
 }
 .progress__bar {
-  height: 100%;
+  width: 100%; height: 100%;
   background: var(--progress-fill);
-  transform-origin: 0 50%;
-  transform: scaleX(var(--p, 0));
+  transform-origin: 50% 0;
+  transform: scaleY(var(--p, 0));
 }
 @supports (animation-timeline: scroll()) {
   .progress { display: block; }
@@ -186,7 +176,10 @@ strong { font-weight: 700; }
   }
 }
 html.js-progress .progress { display: block; }
-@keyframes progress-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes progress-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (max-width: 47.99em) {
+  :root { --progress-w: 4px; --progress-right: .5rem; --progress-ring-w: 1.5px; }
+}
 
 /* ---------- Typographie des diapos ---------- */
 .slide-title {
@@ -222,7 +215,7 @@ p { max-width: 62ch; }
 .intro__text { grid-column: 1; grid-row: 2; align-self: start; margin-top: clamp(1rem, 3vh, 2rem); }
 .intro__photo {
   grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: end;
-  width: min(100%, 600px, calc(100svh - var(--header-h) - var(--progress-h) - 2 * var(--slide-pad) - 4.5rem));
+  width: min(100%, 600px, calc(100svh - 2 * var(--slide-pad) - 4.5rem));
 }
 @media (min-width: 100em) {
   :root { --stage-max: 90rem; }
@@ -326,7 +319,19 @@ p { max-width: 62ch; }
 .card p { margin-top: .75rem; }
 .realisations__cta { text-align: center; margin: clamp(1.5rem, 5vh, 3rem) auto 0; }
 
-/* ---------- Diapo 7 : contact ---------- */
+/* ---------- Diapos 7 et 8 : succès 2026, programme 2027 ---------- */
+.jalons { display: grid; gap: clamp(.75rem, 2.4vh, 1.5rem); margin-top: clamp(1.5rem, 5vh, 3rem); }
+.jalons li {
+  position: relative; padding-left: 1.5em; max-width: 58ch;
+  font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); line-height: 1.45;
+}
+.jalons li::before {
+  content: ""; position: absolute; left: 0; top: .5em;
+  width: .5em; height: .5em; background: var(--a-cobalt);
+}
+.jalons--a-venir li::before { background: transparent; border: 2px solid var(--a-cobalt); }
+
+/* ---------- Diapo 9 : contact ---------- */
 .contact__texte { font-size: 1.5rem; line-height: 1.4; margin-top: clamp(1rem, 3vh, 2rem); max-width: 34em; }
 .contact__lien { margin-top: clamp(1.5rem, 4vh, 2.5rem); }
 .lien-phrase {
@@ -346,7 +351,6 @@ p { max-width: 62ch; }
 .site-footer a[aria-current] { font-weight: 700; }
 
 /* ---------- Pages classiques ---------- */
-.is-page .site-header { position: static; margin-top: var(--progress-h); }
 .page-content { padding: clamp(2.5rem, 6vh, 4rem) var(--gutter) clamp(3rem, 8vh, 5rem); }
 .page-wrap { width: min(100%, 62ch); margin-inline: auto; }
 .page-content h1 { font-size: clamp(2.5rem, 1.8rem + 3vw, 4rem); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; }
@@ -361,10 +365,6 @@ p { max-width: 62ch; }
 
 /* ---------- Petits écrans (une colonne, ordre du DOM) ---------- */
 @media (max-width: 47.99em) {
-  .site-header { position: static; height: auto; margin-top: var(--progress-h); }
-  .site-header__inner { flex-wrap: wrap; padding-block: .75rem; gap: .75rem 1rem; }
-  .site-nav { order: 3; flex: 1 1 100%; overflow-x: auto; }
-  .site-nav ul { flex-wrap: wrap; gap: .25rem 1.25rem; padding-block: .25rem; }
   .slide { padding: clamp(2.5rem, 8vw, 3.5rem) var(--gutter); }
   .intro, .parcours, .tools-groups, .scope, .cards { grid-template-columns: minmax(0, 1fr); }
   .intro__photo { grid-column: 1; grid-row: auto; justify-self: start; width: min(60%, 280px); margin-bottom: 1.5rem; }
@@ -378,8 +378,6 @@ p { max-width: 62ch; }
   .contact__texte { font-size: 1.25rem; }
 }
 @media (min-width: 48em) and (max-width: 63.99em) {
-  /* En-tête : le bouton LinkedIn (aussi en diapo 1 et en pied de page) ne tient pas avec la navigation */
-  .site-header .btn--compact { display: none; }
   :root { --fs-h1: clamp(3.5rem, 10.5vw - .5rem, 6rem); }
   .context { grid-column: 1 / span 9; grid-row: auto; }
   .cards { grid-template-columns: minmax(0, 1fr); }
@@ -439,7 +437,7 @@ p { max-width: 62ch; }
       animation-range: entry 25% entry 100%, exit 0% exit 75%;
     }
     .js-anim .slide--1 .slide__stage { animation-name: none, stage-out; }
-    .js-anim .slide--7 .slide__stage { animation-name: stage-in, none; }
+    .js-anim .slide--9 .slide__stage { animation-name: stage-in, none; }
   }
 }
 @supports not (animation-timeline: view()) {
@@ -476,7 +474,15 @@ p { max-width: 62ch; }
 /* ---------- Impression ---------- */
 @media print {
   html { scroll-snap-type: none; }
-  .progress, .site-header { display: none; }
+  .progress { display: none; }
   .slide { min-height: auto; padding: 1.5rem 0; break-inside: avoid; }
   [data-anim], .slide__stage { opacity: 1 !important; transform: none !important; animation: none !important; clip-path: none !important; }
+}
+
+/* ---------- Marge réservée à la barre de progression (v4.1) ---------- */
+@media screen {
+  .slide, .page-content, .site-footer {
+    padding-right: max(var(--gutter), calc(var(--progress-right) + var(--progress-w) + 3px + 1rem));
+  }
+  .slide { overflow-x: clip; }
 }
